@@ -60,6 +60,8 @@ int get_leb128()
 {
 	int byte, shift = 0, value = 0;
 	while ((byte = getbyte()) >= 128) {
+		if (shift >= 21)
+			return EOF;
 		value |= (byte & 127) << shift;
 		shift += 7;
 	}
