@@ -86,7 +86,7 @@ int good(int byte) {
 
 int encode() {
 	if (fill_ibuffer())
-		return 0;
+		return ferror(stdin) != 0;
 	int byte, prev = getbyte(), count = 0;
 	if (prev == EOF)
 		return 0;
@@ -112,12 +112,12 @@ int encode() {
 		return 1;
 	if (flush_obuffer())
 		return 1;
-	return 0;
+	return ferror(stdin) != 0;
 }
 
 int decode() {
 	if (fill_ibuffer())
-		return 0;
+		return ferror(stdin) != 0;
 	int byte, prev = getbyte();
 	if (prev == EOF)
 		return 0;
@@ -139,7 +139,7 @@ int decode() {
 	}
 	if (flush_obuffer())
 		return 1;
-	return 0;
+	return ferror(stdin) != 0;
 }
 
 int main(int argc, char **argv) {
