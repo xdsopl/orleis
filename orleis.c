@@ -68,7 +68,7 @@ int get_leb128()
 	return value | (byte << shift);
 }
 
-static char score[256];
+static int8_t score[256];
 
 void update(int prev, int byte) {
 	if (byte == prev) {
