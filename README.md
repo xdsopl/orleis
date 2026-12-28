@@ -9,7 +9,11 @@ Every run of equal bytes is stored in one of two ways:
 * Otherwise: the byte repeated minimum times, followed by the remaining count as [LEB128](https://en.wikipedia.org/wiki/LEB128).
 
 The minimum is 1, 2 or 3 and adapts per byte value: runs of three or more push it down, shorter ones push it up.
-Encoder and decoder see the same runs, so the minimum never needs to be stored.
+
+A run often continues after being interrupted by a single other byte.
+If this is likely for the byte of the last counted run, only the interrupting byte and the count of the continued run are stored, for as long as the run keeps continuing.
+
+Encoder and decoder see the same runs, so none of these decisions need to be stored.
 
 # Encoding
 ```
