@@ -139,12 +139,10 @@ int decode() {
 }
 
 int main(int argc, char **argv) {
-	if (argc != 2)
-		return 1;
-	if (*argv[1] == 'e')
+	if (argc == 2 && *argv[1] == 'e')
 		return encode();
-	if (*argv[1] == 'd')
+	if (argc == 2 && *argv[1] == 'd')
 		return decode();
+	fprintf(stderr, "usage: %s e|d < input > output\n", argc > 0 ? argv[0] : "orleis");
 	return 1;
 }
-
