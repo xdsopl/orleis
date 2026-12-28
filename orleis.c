@@ -23,7 +23,7 @@ int putbyte(int byte) {
 }
 
 int flush_obuffer() {
-	return obytes > 0 && obytes != fwrite(obuffer, 1, obytes, stdout);
+	return (obytes > 0 && obytes != fwrite(obuffer, 1, obytes, stdout)) || fflush(stdout);
 }
 
 #define IBUFFER 65536
