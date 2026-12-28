@@ -70,48 +70,43 @@ int get_leb128()
 	return value | (byte << shift);
 }
 
+#define MAX_RUN 268435455
+#define MAX_SCORE 16
 static int8_t score[256];
 
-void update(int prev, int byte) {
-	if (byte == prev) {
-		if (score[byte] < 127)
-			++score[byte];
-	} else {
-		if (score[byte] > -128)
-			--score[byte];
-	}
+int minimum(int byte) {
+	if (score[byte] > MAX_SCORE / 2)
+		return 1;
+	if (score[byte] > -MAX_SCORE / 2)
+		return 2;
+	return 3;
 }
 
-int good(int byte) {
-	return score[byte] > 0;
+void update(int byte, int run) {
+	int value = score[byte] + (run < 3 ? -1 : 3);
+	if (value > MAX_SCORE)
+		value = MAX_SCORE;
+	if (value < -MAX_SCORE)
+		value = -MAX_SCORE;
+	score[byte] = value;
 }
 
 int encode() {
 	if (fill_ibuffer())
 		return ferror(stdin) != 0;
-	int byte, prev = getbyte(), count = 0;
-	if (prev == EOF)
-		return 0;
-	if (putbyte(prev))
-		return 1;
-	while ((byte = getbyte()) != EOF) {
-		if (prev == byte && count < 268435455) {
-			if (good(byte)) {
-				++count;
-				continue;
-			}
-		} else {
-			if (good(prev) && put_leb128(count))
+	int next, byte = getbyte();
+	while (byte != EOF) {
+		int run = 1, min = minimum(byte);
+		while ((next = getbyte()) == byte && run < MAX_RUN)
+			++run;
+		for (int i = 0; i < run && i < min; ++i)
+			if (putbyte(byte))
 				return 1;
-			count = 0;
-		}
-		if (putbyte(byte))
+		if (run >= min && put_leb128(run - min))
 			return 1;
-		update(prev, byte);
-		prev = byte;
+		update(byte, run);
+		byte = next;
 	}
-	if (good(prev) && put_leb128(count))
-		return 1;
 	if (flush_obuffer())
 		return 1;
 	return ferror(stdin) != 0;
@@ -120,24 +115,23 @@ int encode() {
 int decode() {
 	if (fill_ibuffer())
 		return ferror(stdin) != 0;
-	int byte, prev = getbyte();
-	if (prev == EOF)
-		return 0;
-	if (putbyte(prev))
-		return 1;
-	while ((byte = getbyte()) != EOF) {
-		update(prev, byte);
-		if (putbyte(byte))
-			return 1;
-		if (good(byte)) {
+	int next = EOF, byte = getbyte();
+	while (byte != EOF) {
+		int run = 1, min = minimum(byte);
+		while (run < min && (next = getbyte()) == byte)
+			++run;
+		if (run == min) {
 			int count = get_leb128();
 			if (count == EOF)
 				return 1;
-			while (count--)
-				if (putbyte(byte))
-					return 1;
+			run += count;
+			next = getbyte();
 		}
-		prev = byte;
+		for (int i = 0; i < run; ++i)
+			if (putbyte(byte))
+				return 1;
+		update(byte, run);
+		byte = next;
 	}
 	if (flush_obuffer())
 		return 1;
